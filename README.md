@@ -5,7 +5,7 @@ App gratuito e em linguagem simples sobre o CNPJ técnico na reforma tributária
 ## O que o app faz
 
 - **Teste:** poucas perguntas para saber se a pessoa precisa do CNPJ técnico.
-- **Simulador:** estimativa mensal de CBS e IBS em 2027, com créditos.
+- **Simulador:** formação do preço e estimativa mensal de CBS, IBS e ISS ou ICMS em 2027, com créditos.
 - **Dúvidas:** respostas com busca, glossário e notas para contadores.
 - **Passos:** lista para marcar durante a inscrição.
 
@@ -27,13 +27,19 @@ App gratuito e em linguagem simples sobre o CNPJ técnico na reforma tributária
 | Cores e aparência | `style.css` |
 | Telas | `app.js` |
 
-Para mostrar o botão de venda na tela inicial, cole o link do ebook em `linkEbook`, no começo de `dados.js`. O link precisa começar com `https://`.
+## Oferta do ebook e WhatsApp
+
+No começo de `dados.js`, cole o link de venda em `linkEbook`. O link precisa começar com `https://`. A oferta passa a aparecer na tela inicial e no resultado do teste. Enquanto o campo estiver vazio, ela não aparece. O preço, em `precoEbook`, é opcional.
+
+Os botões de WhatsApp já funcionam: a pessoa escolhe para quem enviar. O link do app entra sozinho na mensagem.
+
+## Cuidado ao mudar valores
 
 Alguns valores também aparecem escritos nas respostas e perguntas. Ao mudar um limite, procure o valor antigo em `dados.js` e `regras.js`.
 
 ## Privacidade
 
-O app não tem cadastro nem servidor próprio. As respostas ficam salvas só no aparelho da pessoa.
+O app não tem cadastro nem servidor próprio. As respostas ficam salvas só no aparelho da pessoa, a menos que ela escolha enviar o resultado pelo WhatsApp.
 
 ## Aviso
 

@@ -103,20 +103,40 @@ function avaliar(r) {
 
 const centavos = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
-/* Conta mensal. modo "somar": tributo por cima do preço. modo "manter": tributo dentro do total. */
-function simular({ atividade, valor, despesas, modo }) {
+/* Conta mensal. "Preço" já inclui ISS ou ICMS, mas não CBS e IBS.
+   modo "formar": valor = quanto deve sobrar.  "somar": valor = preço de hoje.  "manter": valor = total pago pelo cliente.
+   local: "iss" ou "icms" (percentual por dentro do preço), "fixo" (ISS em reais por mês) ou "nenhum".
+   Até 2032, ISS e ICMS ficam fora da base da CBS e do IBS (LC 214/2025, art. 12, § 2º, V).
+   baseMaior = true: ISS ou ICMS também incidem sobre CBS e IBS (posição de alguns fiscos, em disputa). */
+function simular({ atividade, modo, valor, despesas = 0, outros = 0, local = "nenhum", aliqLocal = 0, fixo = 0, creditoIcms = 0, baseMaior = false }) {
   const cheia = VALORES.cbs + VALORES.ibs;
-  const red = ATIVIDADES.find((a) => a.id === atividade).reducao;
-  const aliquota = +(cheia * (1 - red / 100)).toFixed(4);
-  const base = modo === "manter" ? centavos(valor / (1 + aliquota / 100)) : valor;
-  const tributos = modo === "manter" ? centavos(valor - base) : centavos(base * aliquota / 100);
-  const ibs = centavos(tributos * VALORES.ibs / cheia);
-  const credito = centavos(despesas * cheia / 100);
+  const red = ATIVIDADES.find((x) => x.id === atividade).reducao;
+  const aliquota = +(cheia * (1 - red / 100)).toFixed(4), t = aliquota / 100;
+  const temPercentual = local === "iss" || local === "icms";
+  const a = temPercentual ? aliqLocal / 100 : 0, m = baseMaior ? 1 : 0;
+  const issFixo = local === "fixo" ? fixo : 0, credLocal = local === "icms" ? creditoIcms : 0;
+  const custos = despesas + outros;
+
+  let preco;
+  if (modo === "formar") preco = Math.max(0, valor + custos + issFixo - credLocal) * (1 + m * a * t) / (1 - a);
+  else if (modo === "manter") preco = m ? valor * (1 + t * a) / (1 + t) : valor / (1 + t * (1 - a));
+  else preco = valor;
+  preco = centavos(preco);
+
+  const tributos = centavos(t * preco * (1 - a) / (1 + m * t * a));
+  const clientePaga = modo === "manter" ? centavos(valor) : centavos(preco + tributos);
+  const tributosNota = centavos(clientePaga - preco);
+  const impostoLocal = centavos(a * (preco + m * tributosNota) + issFixo);
+  const ibs = centavos(tributosNota * VALORES.ibs / cheia);
+  // O ICMS das compras também fica fora da base do crédito de CBS e IBS.
+  const credito = centavos(Math.max(0, despesas - credLocal) * cheia / 100);
   return {
-    aliquota, base, tributos, ibs, cbs: centavos(tributos - ibs), credito,
-    clientePaga: centavos(base + tributos),
-    pagar: centavos(Math.max(0, tributos - credito)),
-    sobraCredito: centavos(Math.max(0, credito - tributos)),
+    aliquota, preco, clientePaga, impostoLocal, credLocal, custos, credito,
+    baseNova: centavos(preco - (temPercentual ? impostoLocal : 0)),
+    tributos: tributosNota, ibs, cbs: centavos(tributosNota - ibs),
+    pagar: centavos(Math.max(0, tributosNota - credito)),
+    sobraCredito: centavos(Math.max(0, credito - tributosNota)),
+    sobra: centavos(preco - impostoLocal + credLocal - custos),
   };
 }
 
